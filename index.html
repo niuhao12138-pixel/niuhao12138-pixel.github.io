@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>空气净化器 · 远程控制</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1c3d5a;
+background:#eaf3fc;background-image:radial-gradient(circle at 82% 4%,#cfe6ff 0,transparent 44%),
+radial-gradient(circle at 6% 60%,#dff5f2 0,transparent 40%),linear-gradient(170deg,#eef6fe,#f8fbff 55%,#eef7ff);
+min-height:100vh;padding:18px 13px 34px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:480px;margin:0 auto}
+.head{text-align:center;margin-bottom:13px;position:relative}
+.head h1{font-size:19px;font-weight:600;letter-spacing:.5px;color:#173a5c}
+.head p{font-size:11.5px;color:#8fb0cc;margin-top:5px}
+.demotag{position:absolute;right:0;top:0;font-size:10px;color:#4a90e2;background:rgba(255,255,255,.8);
+border:1px solid rgba(74,144,226,.25);border-radius:20px;padding:3px 9px}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:13px}
+.nav button{font-family:inherit;font-size:11.5px;border-radius:13px;padding:9px 0;cursor:pointer;
+color:#5a86a8;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9)}
+.nav button.on{background:linear-gradient(135deg,#5ba4f0,#3f7fd6);color:#fff;border-color:transparent;
+box-shadow:0 6px 14px rgba(74,144,226,.28)}
+.otabar{display:none;align-items:center;justify-content:center;gap:6px;background:rgba(255,240,220,.94);
+color:#a76a2c;border:1px solid rgba(255,210,160,.9);border-radius:18px;padding:12px;font-size:13px;
+font-weight:500;margin-bottom:12px;cursor:pointer}
+.otamask{position:fixed;inset:0;background:rgba(30,58,86,.32);backdrop-filter:blur(6px);display:none;
+align-items:center;justify-content:center;z-index:99;padding:20px}
+.otamask.on{display:flex}
+.otacard{width:100%;max-width:350px;background:rgba(255,255,255,.93);border:1px solid rgba(255,255,255,.95);
+border-radius:22px;padding:20px 18px;box-shadow:0 22px 55px rgba(40,90,140,.28)}
+.otacard h3{font-size:16px;color:#184a72;margin-bottom:4px}
+.otapct{font-size:44px;font-weight:600;text-align:center;line-height:1;margin:16px 0 2px;color:#184a72;letter-spacing:-1px}
+.otafill{height:12px;border-radius:8px;background:#e3f0fb;overflow:hidden;margin:12px 0 10px}
+.otafill i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#5ba4f0,#3f7fd6);
+transition:width .35s;box-shadow:0 0 10px rgba(74,144,226,.45)}
+.otamsg{font-size:12.5px;color:#8fb0cc;text-align:center;min-height:20px;line-height:1.7}
+.otamsg .ok{color:#1f9d6f;font-weight:600}
+.otamsg .bad{color:#dd6a6a;font-weight:600}
+.card{background:rgba(255,255,255,.74);border:1px solid rgba(255,255,255,.92);border-radius:22px;
+padding:16px;margin-bottom:12px;backdrop-filter:blur(16px);box-shadow:0 10px 26px rgba(74,144,226,.09)}
+.card.tight{padding:13px 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kv{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);border-radius:16px;
+padding:11px 5px;text-align:center}
+.kv .k{font-size:10.5px;color:#8fb0cc;margin-bottom:5px}
+.kv .v{font-size:19px;font-weight:600;color:#184a72;letter-spacing:-.3px}
+.kv .u{font-size:9.5px;color:#a9c4dc;margin-top:2px}
+.kv.hl{background:linear-gradient(150deg,rgba(214,236,255,.92),rgba(255,255,255,.72))}
+.kv.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.kv.wide .k{margin-bottom:5px}
+.sec{font-size:11px;color:#8fb0cc;letter-spacing:1.8px;margin-bottom:11px}
+button{font-family:inherit;font-size:13px;border:1px solid rgba(255,255,255,.92);border-radius:15px;
+padding:11px 10px;background:rgba(255,255,255,.72);color:#2b5d85;cursor:pointer;transition:.16s}
+button:active{transform:scale(.975)}
+button.on{background:linear-gradient(135deg,#5ba4f0,#3f7fd6);border-color:transparent;color:#fff;
+box-shadow:0 7px 16px rgba(74,144,226,.3)}
+.gears{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.gears button{font-size:12px}
+.small{font-size:11px;color:#8fb0cc;line-height:1.85}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;background:#bfd4e6}
+.dot.ok{background:#3ecf9b;box-shadow:0 0 0 4px rgba(62,207,155,.18)}
+.dot.bad{background:#ef7b7b;box-shadow:0 0 0 4px rgba(239,123,123,.16)}
+input[type=range]{width:100%;-webkit-appearance:none;height:24px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;
+background:linear-gradient(90deg,#cfe6ff,#e8f4ff)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;
+background:#fff;border:2px solid #4a90e2;margin-top:-6.5px;box-shadow:0 3px 8px rgba(74,144,226,.3)}
+input[type=text]{flex:1;padding:11px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.95);
+background:rgba(255,255,255,.72);color:#2b5d85;font-size:12.5px;outline:none;font-family:inherit}
+.foot{text-align:center;font-size:10.5px;color:#a9c4dc;line-height:2;margin-top:8px}
+.pane{display:none}.pane.on{display:block}
+canvas{width:100%;height:170px;display:block}
+.big{font-size:40px;font-weight:600;color:#184a72;line-height:1.1}
+.big em{font-size:15px;color:#8fb0cc;font-style:normal;margin-left:6px}
+.swatch{height:44px;border-radius:14px;margin:10px 0;border:1px solid rgba(255,255,255,.9);
+box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat div{background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);border-radius:14px;padding:8px;text-align:center}
+.stat .k{font-size:10px;color:#8fb0cc}
+.stat .v{font-size:14px;font-weight:600;color:#184a72;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>空气净化器</h1>
+    <p>云端直连 · 随时呼吸好空气</p>
+    <span class="demotag" id="demotag">演示数据</span>
+  </div>
+
+  <div class="nav">
+    <button data-tab="main" class="on">主控</button>
+    <button data-tab="motor">电机</button>
+    <button data-tab="led">灯带</button>
+    <button data-tab="vol">音量</button>
+    <button data-tab="hist">曲线</button>
+  </div>
+
+  <div class="otabar" id="otabar">发现新版本 <span id="otaver"></span>，点此远程升级 →</div>
+
+  <div class="otamask" id="otamask"><div class="otacard">
+    <h3>固件升级</h3>
+    <div class="small" id="otaInfo">当前 -- → 目标 --</div>
+    <div class="otapct" id="otaPct">0%</div>
+    <div class="otafill"><i id="otaFill"></i></div>
+    <div class="otamsg" id="otaMsg">正在下发升级命令…</div>
+    <button id="otaClose" style="width:100%;margin-top:14px;display:none">完成</button>
+  </div></div>
+
+  <!-- ============ 主控 ============ -->
+  <div class="pane on" id="pane-main">
+    <div class="card tight">
+      <div class="row">
+        <div><span class="dot" id="dot"></span><b id="conn" style="font-size:13px;font-weight:500">连接云端中…</b></div>
+        <button id="btnReconnect" style="padding:8px 14px;font-size:12px">重连</button>
+      </div>
+      <div class="small" id="devst" style="margin-top:8px">设备状态：未知</div>
+      <div class="row" style="margin-top:11px">
+        <input type="text" id="topic" placeholder="设备主题">
+        <button id="btnSave" style="padding:11px 16px;font-size:12px">保存</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec">实时空气</div>
+      <div class="grid">
+        <div class="kv hl"><div class="k">PM2.5</div><div class="v" id="pm">--</div><div class="u">μg/m³</div></div>
+        <div class="kv hl"><div class="k">甲醛</div><div class="v" id="hcho">--</div><div class="u">mg/m³</div></div>
+        <div class="kv hl"><div class="k">空气质量</div><div class="v" id="lvl">--</div><div class="u">1~5 级</div></div>
+        <div class="kv"><div class="k">温度</div><div class="v" id="temp">--</div><div class="u">°C</div></div>
+        <div class="kv"><div class="k">湿度</div><div class="v" id="hum">--</div><div class="u">%RH</div></div>
+        <div class="kv"><div class="k">噪音</div><div class="v" id="db">--</div><div class="u">dB</div></div>
+        <div class="kv wide hl">
+          <div style="text-align:left"><div class="k">VOC 气味</div><div class="u" id="vocTxt">相对气味强度</div></div>
+          <div style="text-align:right"><div class="v" id="vocLv">--</div><div class="u" id="vocSub">--</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card tight">
+      <div class="row">
+        <div><div style="font-size:14px;font-weight:600">总电源</div><div class="small" id="pwrTxt">--</div></div>
+        <button id="btnPwr" style="padding:11px 26px">开 / 关</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec">风量挡位</div>
+      <div class="gears" style="margin-bottom:7px">
+        <button data-spd="0">自动</button><button data-spd="1">1 挡</button>
+        <button data-spd="2">2 挡</button><button data-spd="3">3 挡</button>
+      </div>
+      <div class="gears">
+        <button data-spd="4">4 挡</button><button data-spd="5">5 挡</button>
+        <button id="btnStop">停机</button><button id="btnUv">UV 消毒</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec">氛围灯</div>
+      <div class="gears">
+        <button data-lm="0">跟随空气</button><button data-lm="2">彩虹</button>
+        <button data-lm="3">呼吸</button><button id="btnLedOff">关灯</button>
+      </div>
+      <div class="small" style="margin-top:12px">亮度 <span id="lbrTxt">--</span></div>
+      <input type="range" id="lbr" min="0" max="255" value="80">
+    </div>
+
+    <div class="card">
+      <div class="sec">定时关机</div>
+      <div class="gears">
+        <button data-tmr="0">取消</button><button data-tmr="1">1 小时</button>
+        <button data-tmr="2">2 小时</button><button data-tmr="4">4 小时</button>
+      </div>
+    </div>
+
+    <div class="card tight">
+      <div class="row">
+        <div><div style="font-size:14px;font-weight:600">语音播报</div><div class="small">按键操作时播报</div></div>
+        <button id="btnVoice" style="padding:11px 26px">开 / 关</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 电机调试 ============ -->
+  <div class="pane" id="pane-motor">
+    <div class="card">
+      <div class="sec">电机状态</div>
+      <div class="row">
+        <div><div class="big"><span id="mState">--</span></div>
+          <div class="small" style="margin-top:4px">24V / 28W · PWM IO13</div></div>
+        <div style="text-align:right"><div class="small">当前占空比</div>
+          <div style="font-size:22px;font-weight:600;color:#184a72"><span id="mPwmNow">--</span></div></div>
+      </div>
+      <div class="gears" style="grid-template-columns:1fr 1fr;margin-top:14px">
+        <button id="btnMOn">启动</button>
+        <button id="btnMOff">停止</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec">手动占空比 (0~255)</div>
+      <div style="font-size:26px;font-weight:600;color:#184a72;text-align:center;margin:6px 0 2px">
+        <span id="mPwm">120</span></div>
+      <input type="range" id="mRange" min="0" max="255" value="120">
+      <div class="small" style="margin-top:10px">拖动会立刻以手动模式运转；点"停止"或切回"自动"退出手动。</div>
+    </div>
+  </div>
+
+  <!-- ============ 灯带调试 ============ -->
+  <div class="pane" id="pane-led">
+    <div class="card">
+      <div class="sec">模式</div>
+      <div class="gears" style="grid-template-columns:1fr 1fr">
+        <button data-lmode="0">跟随空气</button><button data-lmode="1">手动颜色</button>
+        <button data-lmode="2">彩虹</button><button data-lmode="3">呼吸</button>
+      </div>
+      <div class="swatch" id="swatch"></div>
+    </div>
+    <div class="card">
+      <div class="sec">手动颜色 R / G / B</div>
+      <div class="small">红 <span id="rV">0</span></div>
+      <input type="range" id="rR" min="0" max="255" value="0">
+      <div class="small">绿 <span id="gV">255</span></div>
+      <input type="range" id="rG" min="0" max="255" value="255">
+      <div class="small">蓝 <span id="bV">0</span></div>
+      <input type="range" id="rB" min="0" max="255" value="0">
+    </div>
+    <div class="card">
+      <div class="sec">亮度</div>
+      <div class="small"><span id="brightV">80</span> / 255</div>
+      <input type="range" id="rBright" min="0" max="255" value="80">
+    </div>
+  </div>
+
+  <!-- ============ 音量调试 ============ -->
+  <div class="pane" id="pane-vol">
+    <div class="card">
+      <div class="sec">实时环境噪音</div>
+      <div class="big"><span id="vDb">--</span><em>dB</em></div>
+      <div class="small" id="vHint" style="margin-top:8px">麦克风 INMP441 · 安静房间约 40~50 dB</div>
+      <div class="stat">
+        <div><div class="k">状态</div><div class="v" id="vNight">--</div></div>
+        <div><div class="k">语音播报</div><div class="v" id="vVoice">--</div></div>
+        <div><div class="k">静音</div><div class="v" id="vMute">--</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec">开关</div>
+      <div class="gears" style="grid-template-columns:1fr 1fr">
+        <button id="btnVoice2">语音播报</button>
+        <button id="btnMute">蜂鸣静音</button>
+      </div>
+      <div class="small" style="margin-top:10px">语音播报影响播放提示音；蜂鸣静音只关蜂鸣器，不影响播报。</div>
+    </div>
+  </div>
+
+  <!-- ============ 曲线 ============ -->
+  <div class="pane" id="pane-hist">
+    <div class="card">
+      <div class="gears" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+        <button id="btn24" class="on">近 24 小时</button>
+        <button id="btn3d">近 3 天</button>
+      </div>
+      <div class="sec" style="display:flex;justify-content:space-between">
+        <span>PM2.5</span><b style="color:#184a72;letter-spacing:0">μg/m³</b></div>
+      <canvas id="cvPm"></canvas>
+      <div class="stat">
+        <div><div class="k">最低</div><div class="v" id="pmMin">--</div></div>
+        <div><div class="k">平均</div><div class="v" id="pmAvg">--</div></div>
+        <div><div class="k">最高</div><div class="v" id="pmMax">--</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec" style="display:flex;justify-content:space-between">
+        <span>甲醛</span><b style="color:#184a72;letter-spacing:0">mg/m³</b></div>
+      <canvas id="cvHc"></canvas>
+      <div class="stat">
+        <div><div class="k">最低</div><div class="v" id="hcMin">--</div></div>
+        <div><div class="k">平均</div><div class="v" id="hcAvg">--</div></div>
+        <div><div class="k">最高</div><div class="v" id="hcMax">--</div></div>
+      </div>
+      <div class="small" style="margin-top:10px" id="histNote">设备每 5 分钟记一个点，最长 3 天。</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    主题 <b id="topicShow">--</b> · 固件 <b id="ver">--</b> · 页面 <b id="pagever">--</b>
+  </div>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+// ==== 发版时只改这三行 ====
+const LATEST_VER = "2.2.0";
+const FW_URL     = "https://aka.doubaocdn.com/s/Y4mFBopVDX";
+const AP_HINT    = "长按机身 POWER 键 5 秒可重新配网";
+// ==========================
+const BROKER_WSS = "wss://broker.emqx.io:8084/mqtt";
+const DEMO = { pwr:1, uv:0, lvl:2, spd:2, auto:0, tmr:0, voice:1, run:1, pwm:120,
+               lmode:0, lbr:120, lr:0, lg:255, lb:0, pm:12, hcho:0.05,
+               voc:941, vocD:3, vocLv:1, vocRdy:1, lev:2, hold:0, micOk:1, newver:"", otaSt:"", otaPct:0,
+               temp:24.3, hum:53, db:48, ver:"2.2.0" };
+
+let base = localStorage.getItem("purifier_topic") || "lch_air_7c31";
+let client=null, cur={}, lastState=0, realData=false, HIST='24h';
+const $ = id => document.getElementById(id);
+
+$('topic').value = base;
+$('topicShow').textContent = base;
+$('pagever').textContent = LATEST_VER;
+
+// ---------- 页签 ----------
+document.querySelectorAll('[data-tab]').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+    $('pane-'+b.dataset.tab).classList.add('on');
+    if(b.dataset.tab==='hist'){ requestHist(); drawAll(); }
+    if(b.dataset.tab==='vol')  send('status');
+  };
+});
+
+function setConn(t,cls){ $('conn').textContent=t; $('dot').className='dot '+(cls||''); }
+function devState(t,cls){ $('devst').textContent='设备状态：'+t; $('devst').style.color = cls==='bad'?'#dd6a6a':'#8fb0cc'; }
+function send(o){
+  const s = (typeof o==='string') ? o : JSON.stringify(o);
+  if(client && client.connected) client.publish(base+'/cmd', s);
+  else alert('还没连上云端，稍等一下或点"重连"');
+}
+
+// ---------- 渲染 ----------
+function render(d){
+  realData=true; $('demotag').style.display='none';
+  devState('在线','ok');
+  $('pm').textContent   = d.pm!=null ? Math.max(0.01,Number(d.pm)).toFixed(2) : '--';
+  $('hcho').textContent = d.hcho!=null ? Math.max(0.01,Number(d.hcho)).toFixed(2) : '--';
+  $('lvl').textContent  = d.lvl!=null ? d.lvl : '--';
+  $('temp').textContent = d.temp!=null ? Number(d.temp).toFixed(1) : '--';
+  $('hum').textContent  = d.hum!=null ? Number(d.hum).toFixed(0) : '--';
+  $('db').textContent   = (d.micOk===1||d.micOk===true) ? Math.round(d.db||0) : '--';
+  const vr = (d.vocRdy===1 || d.vocRdy===true);
+  $('vocLv').textContent  = vr ? ('Lv ' + (d.vocLv!=null?d.vocLv:'--')) : '--';
+  $('vocSub').textContent = vr ? ('Δ' + (d.vocD!=null?d.vocD:'--') + ' · ' + (d.voc!=null?d.voc:'--') + ' ADC') : '预热 / 未接';
+  $('vocTxt').textContent = vr ? '相对气味强度' : '探头预热中';
+  $('pwrTxt').textContent = d.pwr ? (d.run ? ((d.auto? '自动运行 · ':'手动运行 · ') + (d.lev||'--') + ' 挡') : '已开机 · 电机停') : '已关机';
+  $('ver').textContent = d.ver||'--';
+  $('btnPwr').classList.toggle('on', !!d.pwr);
+  $('btnUv').classList.toggle('on', !!d.uv);
+  $('btnVoice').classList.toggle('on', !!d.voice);
+  $('btnVoice2').classList.toggle('on', !!d.voice);
+  $('lbrTxt').textContent = d.lbr!=null? d.lbr : '--';
+  if(document.activeElement!==$('lbr')) $('lbr').value = d.lbr||0;
+
+  document.querySelectorAll('[data-spd]').forEach(b=>{
+    const n=Number(b.dataset.spd);
+    if(n===0) b.classList.toggle('on', !!d.auto);
+    else      b.classList.toggle('on', !!d.run && d.lev===n);   // 自动时当前实际挡位也亮
+  });
+  $('btnStop').classList.toggle('on', !d.run);
+  document.querySelectorAll('[data-lm]').forEach(b=>b.classList.toggle('on', Number(b.dataset.lm)===d.lmode));
+  document.querySelectorAll('[data-lmode]').forEach(b=>b.classList.toggle('on', Number(b.dataset.lmode)===d.lmode));
+  document.querySelectorAll('[data-tmr]').forEach(b=>b.classList.toggle('on', Number(b.dataset.tmr)===d.tmr));
+
+  // 电机
+  $('mState').textContent = d.run ? '运转中' : '已停止';
+  $('mState').style.color = d.run ? '#2aa87a' : '#8fb0cc';
+  $('mPwmNow').textContent = d.pwm!=null? d.pwm : '--';
+  if(document.activeElement!==$('mRange') && d.pwm!=null) $('mRange').value=d.pwm;
+
+  // 灯带
+  if(d.lr!=null){
+    if(document.activeElement!==$('rR')) $('rR').value=d.lr;
+    if(document.activeElement!==$('rG')) $('rG').value=d.lg;
+    if(document.activeElement!==$('rB')) $('rB').value=d.lb;
+    $('rV').textContent=d.lr; $('gV').textContent=d.lg; $('bV').textContent=d.lb;
+    $('swatch').style.background = 'linear-gradient(90deg, rgb('+d.lr+','+d.lg+','+d.lb+'), rgba('+d.lr+','+d.lg+','+d.lb+',.35))';
+  }
+  if(d.lbr!=null && document.activeElement!==$('rBright')) $('rBright').value=d.lbr;
+  $('brightV').textContent = d.lbr!=null? d.lbr : '--';
+
+  // 音量
+  $('vDb').textContent = d.db!=null? Math.round(d.db) : '--';
+  $('vVoice').textContent = d.voice? '开' : '关';
+  $('vMute').textContent  = d.muted? '静音' : '正常';
+  $('vNight').textContent = d.night? '夜间' : '正常';
+  $('btnMute').classList.toggle('on', !!d.muted);
+
+  // OTA：以设备回报的清单检查结果为准（newo / newver），网页不用每次发版都改
+  const haveNew = (d.newo===1) && d.newver;
+  const newer = haveNew || (LATEST_VER && d.ver && cmp(d.ver, LATEST_VER)<0);
+  $('otabar').style.display = (newer && !otaShowing) ? 'flex' : 'none';
+  $('otaver').textContent = 'v' + (d.newver || LATEST_VER || '');
+  if(otaShowing) otaRender(d);
+}
+
+function cmp(a,b){
+  const pa=String(a).split('.').map(Number), pb=String(b).split('.').map(Number);
+  for(let i=0;i<3;i++) if((pa[i]||0)!==(pb[i]||0)) return (pa[i]||0)-(pb[i]||0);
+  return 0;
+}
+
+// ---------- MQTT ----------
+function connect(){
+  if(client){ try{client.end(true);}catch(e){} }
+  setConn('连接云端中…','');
+  client = mqtt.connect(BROKER_WSS,{clientId:'web_'+Math.random().toString(16).slice(2,10),keepalive:30});
+  client.on('connect',()=>{
+    setConn('云端已连接','ok');
+    client.subscribe(base+'/state',{qos:0});
+    client.subscribe(base+'/hist',{qos:0});
+    client.publish(base+'/cmd','status');
+  });
+  client.on('reconnect',()=>setConn('重连中…',''));
+  client.on('error',()=>setConn('云端连接失败','bad'));
+  client.on('close',()=>setConn('云端已断开','bad'));
+  client.on('message',(t,p)=>{
+    if(t.endsWith('/state')){
+      try{
+        const d=JSON.parse(p.toString());
+        if(d.online===false){ devState('离线（设备已断开或正在配网）','bad'); lastState=0; return; }
+        cur=d; lastState=Date.now(); render(d);
+      }catch(e){}
+    } else if(t.endsWith('/hist')){
+      try{ histData(p.toString()); }catch(e){}
+    }
+  });
+}
+
+// ---------- 曲线 ----------
+let HD=null, epoch=false;
+function requestHist(){ send('hist ' + HIST); $('histNote').textContent='正在向设备取数…'; }
+
+function histData(txt){
+  const d=JSON.parse(txt);
+  HD=d; epoch = (d.t0||0) > 1700000000;
+  $('histNote').textContent = '共 '+(d.n||0)+' 个点，每 5 分钟一个' + (epoch?'（真实时钟）':'（开机计时）');
+  drawAll();
+}
+
+function setup(cv){
+  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w:r.width,h:r.height};
+}
+function pad(n){return n<10?'0'+n:''+n;}
+function hhmm(ts){ const d=new Date(ts*1000); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+
+function drawSeries(cv, arr, color, isMg){
+  const g=setup(cv), ctx=g.ctx, W=g.w, H=g.h;
+  ctx.clearRect(0,0,W,H);
+  const pts=[]; let i;
+  for(i=0;i<arr.length;i++) if(arr[i]>0) pts.push([i,arr[i]]);
+  let lo=Infinity, hi=-Infinity;
+  for(i=0;i<pts.length;i++){ if(pts[i][1]<lo)lo=pts[i][1]; if(pts[i][1]>hi)hi=pts[i][1]; }
+  if(!pts.length){ lo=0; hi=10; } else if(lo===hi){ lo*=0.8; hi=hi*1.2+1; }
+  const span=hi-lo; lo=Math.max(0,lo-span*0.12); hi=hi+span*0.12; if(hi<=lo)hi=lo+1;
+  const L=34,R=8,T=12,B=18;
+  const n=Math.max(arr.length,2);
+  const X=i=>L+i/(n-1)*(W-L-R), Y=v=>H-B-(v-lo)/(hi-lo)*(H-B-T);
+
+  ctx.strokeStyle='rgba(120,170,215,.22)'; ctx.fillStyle='#93b3cd'; ctx.font='10px sans-serif';
+  for(i=0;i<=3;i++){
+    const vv=lo+(hi-lo)*i/3, yy=Y(vv);
+    ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(W-R,yy); ctx.stroke();
+    ctx.fillText(isMg? vv.toFixed(2) : Math.round(vv), 2, yy+3);
+  }
+  if(pts.length>1){
+    const grad=ctx.createLinearGradient(0,T,0,H-B);
+    grad.addColorStop(0,color+'55'); grad.addColorStop(1,color+'05');
+    ctx.beginPath(); ctx.moveTo(X(pts[0][0]),H-B);
+    for(i=0;i<pts.length;i++) ctx.lineTo(X(pts[i][0]),Y(pts[i][1]));
+    ctx.lineTo(X(pts[pts.length-1][0]),H-B); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath();
+    for(i=0;i<pts.length;i++){ const px=X(pts[i][0]),py=Y(pts[i][1]); i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.stroke();
+    const lx=X(pts[pts.length-1][0]), ly=Y(pts[pts.length-1][1]);
+    ctx.beginPath(); ctx.arc(lx,ly,3.2,0,6.284); ctx.fillStyle=color; ctx.fill();
+  } else {
+    ctx.fillStyle='#a9c4dc'; ctx.font='12px sans-serif';
+    ctx.fillText('点"近 24 小时/近 3 天"向设备取数', L+6, H/2);
+  }
+  if(epoch && HD && HD.t0){
+    const t1=HD.t0+(n-1)*300;
+    ctx.fillStyle='#93b3cd'; ctx.font='10px sans-serif';
+    ctx.fillText(hhmm(HD.t0), L, H-5);
+    ctx.fillText(hhmm((HD.t0+t1)/2), W/2-16, H-5);
+    ctx.fillText(hhmm(t1), W-R-30, H-5);
+  }
+}
+function stats(arr, isMg){
+  const a=arr.filter(v=>v>0);
+  if(!a.length) return ['--','--','--'];
+  const mn=Math.min.apply(null,a), mx=Math.max.apply(null,a);
+  let s=0; a.forEach(v=>s+=v);
+  const av=s/a.length;
+  return isMg? [mn.toFixed(2),av.toFixed(2),mx.toFixed(2)] : [Math.round(mn),Math.round(av),Math.round(mx)];
+}
+function drawAll(){
+  if(!HD) return;
+  drawSeries($('cvPm'), HD.pm||[], '#4a90e2', false);
+  const hc=(HD.hc||[]).map(v=> v>0? v*30.03/24450 : 0);
+  drawSeries($('cvHc'), hc, '#2fbfa0', true);
+  const ps=stats(HD.pm||[],false), hs=stats(hc,true);
+  $('pmMin').textContent=ps[0]; $('pmAvg').textContent=ps[1]; $('pmMax').textContent=ps[2];
+  $('hcMin').textContent=hs[0]; $('hcAvg').textContent=hs[1]; $('hcMax').textContent=hs[2];
+}
+
+// ---------- 交互 ----------
+$('btnSave').onclick=()=>{
+  const v=$('topic').value.trim(); if(!v) return;
+  base=v; localStorage.setItem('purifier_topic',v);
+  $('topicShow').textContent=v; connect();
+};
+$('btnReconnect').onclick=connect;
+$('btnPwr').onclick=()=>send({pwr: cur.pwr?0:1});
+$('btnStop').onclick=()=>send({run:0});
+$('btnUv').onclick=()=>send({uv: cur.uv?0:1});
+$('btnVoice').onclick=()=>send({voice: cur.voice?0:1});
+$('btnVoice2').onclick=()=>send({voice: cur.voice?0:1});
+$('btnMute').onclick=()=>send({mute: cur.muted?0:1});
+$('btnLedOff').onclick=()=>send({lbr:0});
+$('btnMOn').onclick=()=>send({run:1});
+$('btnMOff').onclick=()=>send({run:0});
+$('btn24').onclick=()=>{ HIST='24h'; $('btn24').classList.add('on'); $('btn3d').classList.remove('on'); requestHist(); };
+$('btn3d').onclick=()=>{ HIST='3d';  $('btn3d').classList.add('on'); $('btn24').classList.remove('on'); requestHist(); };
+
+document.querySelectorAll('[data-spd]').forEach(b=>{
+  b.onclick=()=>{ const n=Number(b.dataset.spd);
+    send(n===0? {auto:1} : {lev:n}); };
+});
+document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>send({lmode:Number(b.dataset.lm)}));
+document.querySelectorAll('[data-lmode]').forEach(b=>b.onclick=()=>send({lmode:Number(b.dataset.lmode)}));
+document.querySelectorAll('[data-tmr]').forEach(b=>b.onclick=()=>send({tmr:Number(b.dataset.tmr)}));
+
+let t1,t2,t3,t4;
+$('lbr').oninput=e=>{ $('lbrTxt').textContent=e.target.value; clearTimeout(t1);
+  t1=setTimeout(()=>send({lbr:Number(e.target.value)}),150); };
+$('mRange').oninput=e=>{ $('mPwm').textContent=e.target.value; clearTimeout(t2);
+  t2=setTimeout(()=>send({pwm:Number(e.target.value)}),150); };
+['rR','rG','rB'].forEach(id=>{
+  $(id).oninput=()=>{
+    const r=+$('rR').value, g=+$('rG').value, b=+$('rB').value;
+    $('rV').textContent=r; $('gV').textContent=g; $('bV').textContent=b;
+    $('swatch').style.background='linear-gradient(90deg, rgb('+r+','+g+','+b+'), rgba('+r+','+g+','+b+',.35))';
+    clearTimeout(t3); t3=setTimeout(()=>send({lmode:1,lr:r,lg:g,lb:b}),140);
+  };
+});
+$('rBright').oninput=e=>{ $('brightV').textContent=e.target.value; clearTimeout(t4);
+  t4=setTimeout(()=>send({lbr:Number(e.target.value)}),150); };
+
+// ---------- 远程 OTA：下发 → 进度条 → 100% → 重启 → 新版本 ----------
+let otaShowing=false, otaTarget='', otaVer='', otaDone=false;
+function otaSet(pct,html,showClose){
+  $('otaPct').textContent = pct+'%';
+  $('otaFill').style.width = pct+'%';
+  $('otaMsg').innerHTML = html;
+  $('otaClose').style.display = showClose ? 'block' : 'none';
+}
+function otaRender(d){
+  if(d.otaSt==='downloading'){
+    const p = Number(d.otaPct)||0;
+    otaSet(p, '正在下载固件 '+p+'% …', false);
+  } else if(d.otaSt==='done'){
+    otaDone = true;
+    otaSet(100, '<span class="ok">升级成功！</span> 正在重启进入新版本…', false);
+  } else if(d.otaSt==='error'){
+    otaSet(Number(d.otaPct)||0, '<span class="bad">升级失败</span>，请检查网络后重试', true);
+  } else if(otaDone && otaTarget && d.ver===otaTarget){
+    otaSet(100, '<span class="ok">升级成功！</span> 已重启进入 v'+d.ver, true);
+  }
+}
+$('otabar').onclick=()=>{
+  const tv = cur.newver || cur.new || LATEST_VER || '';
+  if(!confirm('让设备升级到 v'+tv+'？升级期间不要断电。')) return;
+  otaShowing=true; otaDone=false; otaTarget=tv; otaVer=cur.ver||'';
+  $('otaInfo').textContent = '当前 v'+(cur.ver||'--')+' → 目标 v'+(tv||'--');
+  otaSet(0,'已下发升级命令，等待设备开始下载…',false);
+  $('otamask').classList.add('on');
+  $('otabar').style.display='none';
+  send('ota');                       // 设备按清单里的地址自己下载
+};
+$('otaClose').onclick=()=>{
+  $('otamask').classList.remove('on'); otaShowing=false; $('otaClose').style.display='none';
+};
+// 设备重启期间收不到状态：提示重启中，等它带新版本回来
+setInterval(()=>{
+  if(!otaShowing || !otaDone) return;
+  const tag = $('otaMsg').textContent;
+  if(tag.indexOf('重启')>=0 && Date.now()-(lastState||0)>12000 && cur.ver!==otaTarget){
+    otaSet(100,'设备重启中，等待重新上线…',false);
+  }
+},3000);
+
+setInterval(()=>{ if(lastState && Date.now()-lastState>90000) devState('离线（90 秒无心跳）','bad'); },5000);
+window.addEventListener('resize',()=>{ if(HD) drawAll(); });
+
+// 先用演示数据铺满界面
+render(DEMO);
+$('demotag').style.display='inline-block';
+setConn('连接云端中…','');
+try{ connect(); }catch(e){ setConn('演示模式（未连云端）',''); }
+</script>
+</body>
+</html>
