@@ -306,15 +306,15 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
 <script src="https://fastly.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 // ==== 发版时只改这三行 ====
-const LATEST_VER = "2.3.0";
-const FW_URL     = "https://aka.doubaocdn.com/s/yC4jupM8zu";
+const LATEST_VER = "2.3.1";
+const FW_URL     = "https://aka.doubaocdn.com/s/AsMZREMVKp";
 const AP_HINT    = "长按机身 POWER 键 5 秒可重新配网";
 // ==========================
 const BROKER_WSS = "wss://broker.emqx.io:8084/mqtt";
 const DEMO = { pwr:1, uv:0, lvl:2, spd:2, auto:0, tmr:0, voice:1, run:1, pwm:120,
                lmode:0, lbr:120, lspeed:128, lr:0, lg:255, lb:0, pm:12, hcho:0.05,
                voc:941, vocD:3, vocLv:1, vocRdy:1, lev:2, hold:0, micOk:1, newver:"", otaSt:"", otaPct:0,
-               temp:24.3, hum:53, db:48, ver:"2.3.0" };
+               temp:24.3, hum:53, db:48, ver:"2.3.1" };
 
 let base = localStorage.getItem("purifier_topic") || "lch_air_7c31";
 let client=null, cur={}, lastState=0, realData=false, HIST='24h';
