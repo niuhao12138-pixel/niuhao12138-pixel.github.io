@@ -98,7 +98,7 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
     <button data-tab="hist">曲线</button>
   </div>
 
-  <div class="otabar" id="otabar">发现新版本 <span id="otaver"></span>，点此远程升级 →</div>
+  <div class="otabar" id="otabar"><span id="otaText">发现新版本 <span id="otaver"></span>，点此远程升级 →</span></div>
 
   <div class="otamask" id="otamask"><div class="otacard">
     <h3>固件升级</h3>
@@ -341,7 +341,7 @@ function devState(t,cls){ $('devst').textContent='设备状态：'+t; $('devst')
 function send(o){
   const s = (typeof o==='string') ? o : JSON.stringify(o);
   if(client && client.connected) client.publish(base+'/cmd', s);
-  else alert('还没连上云端，稍等一下或点"重连"');
+  else setConn('还没连上云端，稍等一下或点"重连"','bad');
 }
 
 // ---------- 渲染 ----------
@@ -594,9 +594,20 @@ function otaRender(d){
     otaSet(100, '<span class="ok">升级成功！</span> 已重启进入 v'+d.ver, true);
   }
 }
+let otaArmAt = 0;
 $('otabar').onclick=()=>{
   const tv = LATEST_VER || cur.newver || cur.new || '';
-  if(!confirm('让设备升级到 v'+tv+'？升级期间不要断电。')) return;
+  // 不用 confirm/alert：Android WebView 默认没配 WebChromeClient 时弹窗会被直接吞掉，点了没反应
+  // 改成"点两次确认"，第一次点亮提示，4 秒内再点一次才真正下发升级
+  if(!otaArmAt || Date.now()-otaArmAt > 4000){
+    otaArmAt = Date.now();
+    $('otaText').innerHTML = '再点一次确认升级到 v' + tv + '（升级期间不要断电）';
+    setTimeout(()=>{ if(otaArmAt && Date.now()-otaArmAt >= 3900){ otaArmAt = 0; $('otaText').innerHTML = '发现新版本 <span id="otaver"></span>，点此远程升级 →'; $('otaver').textContent = 'v' + tv; } }, 4000);
+    return;
+  }
+  otaArmAt = 0;
+  $('otaText').innerHTML = '发现新版本 <span id="otaver"></span>，点此远程升级 →';
+  $('otaver').textContent = 'v' + tv;
   otaShowing=true; otaDone=false; otaTarget=tv; otaVer=cur.ver||'';
   $('otaInfo').textContent = '当前 v'+(cur.ver||'--')+' → 目标 v'+(tv||'--');
   otaSet(0,'已下发升级命令，等待设备开始下载…',false);
