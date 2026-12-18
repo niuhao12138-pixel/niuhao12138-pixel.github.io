@@ -160,12 +160,17 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
 
     <div class="card">
       <div class="sec">氛围灯</div>
-      <div class="gears">
-        <button data-lm="0">跟随空气</button><button data-lm="2">彩虹</button>
-        <button data-lm="3">呼吸</button><button id="btnLedOff">关灯</button>
+      <div class="gears" style="grid-template-columns:repeat(3,1fr)">
+        <button data-lm="0">跟随空气</button><button data-lm="1">手动颜色</button><button data-lm="2">彩虹流动</button>
+        <button data-lm="3">呼吸</button><button data-lm="4">流星拖尾</button><button data-lm="5">来回扫描</button>
+        <button data-lm="6">涟漪扩散</button><button data-lm="7">火焰</button><button data-lm="8">星空</button>
+        <button data-lm="9">分贝律动</button><button data-lm="10">空气律动</button><button data-lm="11">挡位指示</button>
+        <button data-lm="12">夜间模式</button><button id="btnLedOff">关灯</button>
       </div>
       <div class="small" style="margin-top:12px">亮度 <span id="lbrTxt">--</span></div>
       <input type="range" id="lbr" min="0" max="255" value="80">
+      <div class="small" style="margin-top:10px">速度 <span id="lspTxt">--</span></div>
+      <input type="range" id="lsp" min="20" max="255" value="128">
     </div>
 
     <div class="card">
@@ -212,9 +217,12 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
   <div class="pane" id="pane-led">
     <div class="card">
       <div class="sec">模式</div>
-      <div class="gears" style="grid-template-columns:1fr 1fr">
-        <button data-lmode="0">跟随空气</button><button data-lmode="1">手动颜色</button>
-        <button data-lmode="2">彩虹</button><button data-lmode="3">呼吸</button>
+      <div class="gears" style="grid-template-columns:repeat(3,1fr)">
+        <button data-lmode="0">跟随空气</button><button data-lmode="1">手动颜色</button><button data-lmode="2">彩虹流动</button>
+        <button data-lmode="3">呼吸</button><button data-lmode="4">流星拖尾</button><button data-lmode="5">来回扫描</button>
+        <button data-lmode="6">涟漪扩散</button><button data-lmode="7">火焰</button><button data-lmode="8">星空</button>
+        <button data-lmode="9">分贝律动</button><button data-lmode="10">空气律动</button><button data-lmode="11">挡位指示</button>
+        <button data-lmode="12">夜间模式</button>
       </div>
       <div class="swatch" id="swatch"></div>
     </div>
@@ -231,6 +239,11 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
       <div class="sec">亮度</div>
       <div class="small"><span id="brightV">80</span> / 255</div>
       <input type="range" id="rBright" min="0" max="255" value="80">
+    </div>
+    <div class="card">
+      <div class="sec">动画速度</div>
+      <div class="small"><span id="spdVal">128</span> / 255</div>
+      <input type="range" id="rSpeed" min="20" max="255" value="128">
     </div>
   </div>
 
@@ -293,15 +306,15 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
 <script src="https://fastly.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 // ==== 发版时只改这三行 ====
-const LATEST_VER = "2.2.0";
-const FW_URL     = "https://aka.doubaocdn.com/s/Y4mFBopVDX";
+const LATEST_VER = "2.3.0";
+const FW_URL     = "https://aka.doubaocdn.com/s/yC4jupM8zu";
 const AP_HINT    = "长按机身 POWER 键 5 秒可重新配网";
 // ==========================
 const BROKER_WSS = "wss://broker.emqx.io:8084/mqtt";
 const DEMO = { pwr:1, uv:0, lvl:2, spd:2, auto:0, tmr:0, voice:1, run:1, pwm:120,
-               lmode:0, lbr:120, lr:0, lg:255, lb:0, pm:12, hcho:0.05,
+               lmode:0, lbr:120, lspeed:128, lr:0, lg:255, lb:0, pm:12, hcho:0.05,
                voc:941, vocD:3, vocLv:1, vocRdy:1, lev:2, hold:0, micOk:1, newver:"", otaSt:"", otaPct:0,
-               temp:24.3, hum:53, db:48, ver:"2.2.0" };
+               temp:24.3, hum:53, db:48, ver:"2.3.0" };
 
 let base = localStorage.getItem("purifier_topic") || "lch_air_7c31";
 let client=null, cur={}, lastState=0, realData=false, HIST='24h';
@@ -353,6 +366,8 @@ function render(d){
   $('btnVoice2').classList.toggle('on', !!d.voice);
   $('lbrTxt').textContent = d.lbr!=null? d.lbr : '--';
   if(document.activeElement!==$('lbr')) $('lbr').value = d.lbr||0;
+  $('lspTxt').textContent = d.lspeed!=null? d.lspeed : '--';
+  if(document.activeElement!==$('lsp')) $('lsp').value = d.lspeed||128;
 
   document.querySelectorAll('[data-spd]').forEach(b=>{
     const n=Number(b.dataset.spd);
@@ -380,6 +395,8 @@ function render(d){
   }
   if(d.lbr!=null && document.activeElement!==$('rBright')) $('rBright').value=d.lbr;
   $('brightV').textContent = d.lbr!=null? d.lbr : '--';
+  if(d.lspeed!=null && document.activeElement!==$('rSpeed')) $('rSpeed').value=d.lspeed;
+  $('spdVal').textContent = d.lspeed!=null? d.lspeed : '--';
 
   // 音量
   $('vDb').textContent = d.db!=null? Math.round(d.db) : '--';
@@ -536,9 +553,11 @@ document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>send({lmode:Numb
 document.querySelectorAll('[data-lmode]').forEach(b=>b.onclick=()=>send({lmode:Number(b.dataset.lmode)}));
 document.querySelectorAll('[data-tmr]').forEach(b=>b.onclick=()=>send({tmr:Number(b.dataset.tmr)}));
 
-let t1,t2,t3,t4;
+let t1,t2,t3,t4,t5;
 $('lbr').oninput=e=>{ $('lbrTxt').textContent=e.target.value; clearTimeout(t1);
   t1=setTimeout(()=>send({lbr:Number(e.target.value)}),150); };
+$('lsp').oninput=e=>{ $('lspTxt').textContent=e.target.value; clearTimeout(t5);
+  t5=setTimeout(()=>send({lspeed:Number(e.target.value)}),150); };
 $('mRange').oninput=e=>{ $('mPwm').textContent=e.target.value; clearTimeout(t2);
   t2=setTimeout(()=>send({pwm:Number(e.target.value)}),150); };
 ['rR','rG','rB'].forEach(id=>{
@@ -551,6 +570,8 @@ $('mRange').oninput=e=>{ $('mPwm').textContent=e.target.value; clearTimeout(t2);
 });
 $('rBright').oninput=e=>{ $('brightV').textContent=e.target.value; clearTimeout(t4);
   t4=setTimeout(()=>send({lbr:Number(e.target.value)}),150); };
+$('rSpeed').oninput=e=>{ $('spdVal').textContent=e.target.value; clearTimeout(t5);
+  t5=setTimeout(()=>send({lspeed:Number(e.target.value)}),150); };
 
 // ---------- 远程 OTA：下发 → 进度条 → 100% → 重启 → 新版本 ----------
 let otaShowing=false, otaTarget='', otaVer='', otaDone=false;
@@ -581,7 +602,7 @@ $('otabar').onclick=()=>{
   otaSet(0,'已下发升级命令，等待设备开始下载…',false);
   $('otamask').classList.add('on');
   $('otabar').style.display='none';
-  send('ota');                       // 设备按清单里的地址自己下载
+  send(FW_URL ? ('ota ' + FW_URL) : 'ota');   // 直接把固件直链发给设备，不依赖设备里旧清单地址
 };
 $('otaClose').onclick=()=>{
   $('otamask').classList.remove('on'); otaShowing=false; $('otaClose').style.display='none';
