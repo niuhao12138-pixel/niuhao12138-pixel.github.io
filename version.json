@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
-  "url": "https://aka.doubaocdn.com/s/yC4jupM8zu",
-  "size": 1533344,
-  "notes": "灯带新增10种效果（流星拖尾/来回扫描/涟漪/火焰/星空/分贝律动/空气律动/挡位指示/夜间模式），本地主页、/led 调试页、远程页均加入模式按钮与速度滑块。"
+  "version": "2.3.1",
+  "url": "https://aka.doubaocdn.com/s/AsMZREMVKp",
+  "size": 1533648,
+  "notes": "测试升级版：新增 MQTT 远程更新升级清单地址（url:），默认清单改用固定 GitHub Pages 地址。"
 }
