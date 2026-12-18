@@ -409,7 +409,7 @@ function render(d){
   const haveNew = (d.newo===1) && d.newver;
   const newer = haveNew || (LATEST_VER && d.ver && cmp(d.ver, LATEST_VER)<0);
   $('otabar').style.display = (newer && !otaShowing) ? 'flex' : 'none';
-  $('otaver').textContent = 'v' + (d.newver || LATEST_VER || '');
+  $('otaver').textContent = 'v' + (LATEST_VER || d.newver || '');
   if(otaShowing) otaRender(d);
 }
 
@@ -595,7 +595,7 @@ function otaRender(d){
   }
 }
 $('otabar').onclick=()=>{
-  const tv = cur.newver || cur.new || LATEST_VER || '';
+  const tv = LATEST_VER || cur.newver || cur.new || '';
   if(!confirm('让设备升级到 v'+tv+'？升级期间不要断电。')) return;
   otaShowing=true; otaDone=false; otaTarget=tv; otaVer=cur.ver||'';
   $('otaInfo').textContent = '当前 v'+(cur.ver||'--')+' → 目标 v'+(tv||'--');
