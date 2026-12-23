@@ -1,6 +1,6 @@
 {
-  "version": "2.3.1",
-  "url": "https://aka.doubaocdn.com/s/AsMZREMVKp",
-  "size": 1533648,
-  "notes": "测试升级版：新增 MQTT 远程更新升级清单地址（url:），默认清单改用固定 GitHub Pages 地址。"
+  "version": "2.3.7",
+  "url": "https://aka.doubaocdn.com/s/C2TGUL00zx",
+  "size": 1547248,
+  "notes": "fix42 甲醛/触摸屏模式三端同步：设备上报 hchoMode，本地网页/远程页/APK 在触摸屏模式下甲醛位显示「触摸屏模式」"
 }

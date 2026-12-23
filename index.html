@@ -127,7 +127,7 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
       <div class="sec">实时空气</div>
       <div class="grid">
         <div class="kv hl"><div class="k">PM2.5</div><div class="v" id="pm">--</div><div class="u">μg/m³</div></div>
-        <div class="kv hl"><div class="k">甲醛</div><div class="v" id="hcho">--</div><div class="u">mg/m³</div></div>
+        <div class="kv hl"><div class="k">甲醛</div><div class="v" id="hcho">--</div><div class="u" id="hchoU">mg/m³</div></div>
         <div class="kv hl"><div class="k">空气质量</div><div class="v" id="lvl">--</div><div class="u">1~5 级</div></div>
         <div class="kv"><div class="k">温度</div><div class="v" id="temp">--</div><div class="u">°C</div></div>
         <div class="kv"><div class="k">湿度</div><div class="v" id="hum">--</div><div class="u">%RH</div></div>
@@ -306,15 +306,15 @@ box-shadow:inset 0 0 12px rgba(0,0,0,.06)}
 <script src="https://fastly.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 // ==== 发版时只改这三行 ====
-const LATEST_VER = "2.3.1";
-const FW_URL     = "https://aka.doubaocdn.com/s/AsMZREMVKp";
+const LATEST_VER = "2.3.7";
+const FW_URL     = "https://aka.doubaocdn.com/s/C2TGUL00zx";
 const AP_HINT    = "长按机身 POWER 键 5 秒可重新配网";
 // ==========================
 const BROKER_WSS = "wss://broker.emqx.io:8084/mqtt";
 const DEMO = { pwr:1, uv:0, lvl:2, spd:2, auto:0, tmr:0, voice:1, run:1, pwm:120,
-               lmode:0, lbr:120, lspeed:128, lr:0, lg:255, lb:0, pm:12, hcho:0.05,
+               lmode:0, lbr:120, lspeed:128, lr:0, lg:255, lb:0, pm:12, hcho:0.05, hchoMode:1,
                voc:941, vocD:3, vocLv:1, vocRdy:1, lev:2, hold:0, micOk:1, newver:"", otaSt:"", otaPct:0,
-               temp:24.3, hum:53, db:48, ver:"2.3.1" };
+               temp:24.3, hum:53, db:48, ver:"2.3.7" };
 
 let base = localStorage.getItem("purifier_topic") || "lch_air_7c31";
 let client=null, cur={}, lastState=0, realData=false, HIST='24h';
@@ -349,7 +349,13 @@ function render(d){
   realData=true; $('demotag').style.display='none';
   devState('在线','ok');
   $('pm').textContent   = d.pm!=null ? Math.max(0.01,Number(d.pm)).toFixed(2) : '--';
-  $('hcho').textContent = d.hcho!=null ? Math.max(0.01,Number(d.hcho)).toFixed(2) : '--';
+  // fix42: 甲醛/触摸屏模式同步 —— 设备回报 hchoMode=0(或 false)=触摸屏模式 → 甲醛数值位直接显示「触摸屏模式」
+  if(d.hchoMode===0 || d.hchoMode===false){
+    $('hcho').textContent = '触摸屏模式'; $('hcho').style.fontSize = '14px'; $('hchoU').textContent = '';
+  } else {
+    $('hcho').style.fontSize = ''; $('hchoU').textContent = 'mg/m³';
+    $('hcho').textContent = d.hcho!=null ? Math.max(0.01,Number(d.hcho)).toFixed(2) : '--';
+  }
   $('lvl').textContent  = d.lvl!=null ? d.lvl : '--';
   $('temp').textContent = d.temp!=null ? Number(d.temp).toFixed(1) : '--';
   $('hum').textContent  = d.hum!=null ? Number(d.hum).toFixed(0) : '--';
@@ -451,7 +457,7 @@ let HD=null, epoch=false;
 function requestHist(){ send('hist ' + HIST); $('histNote').textContent='正在向设备取数…'; }
 
 function histData(txt){
-  const d=JSON.parse(txt);
+  const d = JSON.parse(txt);
   HD=d; epoch = (d.t0||0) > 1700000000;
   $('histNote').textContent = '共 '+(d.n||0)+' 个点，每 5 分钟一个' + (epoch?'（真实时钟）':'（开机计时）');
   drawAll();
